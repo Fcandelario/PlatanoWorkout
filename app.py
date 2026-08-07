@@ -378,7 +378,7 @@ def render_machine_reference(workout: dict) -> None:
     st.image(
         machine_image_path(machine),
         caption=f"{machine['name']} · Model {machine['model']}",
-        width="stretch",
+        use_container_width=True,
     )
 
 
@@ -388,9 +388,9 @@ def render_rest_timer(default_seconds: int) -> None:
         st.session_state.rest_until = None
 
     cols = st.columns([1, 1, 2])
-    if cols[0].button("Start", width="stretch"):
+    if cols[0].button("Start", use_container_width=True):
         st.session_state.rest_until = pd.Timestamp.utcnow() + pd.Timedelta(seconds=default_seconds)
-    if cols[1].button("Clear", width="stretch"):
+    if cols[1].button("Clear", use_container_width=True):
         st.session_state.rest_until = None
 
     if st.session_state.rest_until:
@@ -426,7 +426,7 @@ def render_daily_tracker(today: date) -> None:
             step=8.0,
             value=water_ounces,
         )
-        if st.form_submit_button("Save Water", width="stretch"):
+        if st.form_submit_button("Save Water", use_container_width=True):
             save_water_log(today, ounces)
             st.success("Water saved.")
 
@@ -448,7 +448,7 @@ def render_workout_logs(workout: dict, logs: list[dict], today: date, title: str
                 summary_cols = st.columns([0.95, 2.05])
                 summary_cols[0].image(
                     image_path,
-                    width="stretch",
+                    use_container_width=True,
                 )
                 content = summary_cols[1]
             else:
@@ -521,12 +521,12 @@ def render_today(workout: dict) -> None:
             make_up_options = {exercise["name"]: exercise for exercise in workout["exercises"]}
             selected_names = st.multiselect("Add single exercises", list(make_up_options.keys()))
             cols = st.columns(2)
-            if cols[0].button("Add Selected", width="stretch", disabled=not selected_names):
+            if cols[0].button("Add Selected", use_container_width=True, disabled=not selected_names):
                 save_workout_override(workout["id"], today)
                 for name in selected_names:
                     ensure_exercise_logs(workout["id"], make_up_options[name], today)
                 st.rerun()
-            if cols[1].button("Start Full Weider Workout", width="stretch"):
+            if cols[1].button("Start Full Weider Workout", use_container_width=True):
                 save_workout_override(workout["id"], today)
                 ensure_today_logs(workout, today)
                 st.rerun()
@@ -576,7 +576,7 @@ def render_history(workout: dict) -> None:
     )
     st.dataframe(
         frame[["Date", "Exercise", "Set", "Reps", "Weight", "Done"]],
-        width="stretch",
+        use_container_width=True,
         hide_index=True,
     )
 
@@ -625,7 +625,7 @@ def render_exercises(workout: dict) -> None:
     machine = machine_media(workout)
     if machine:
         cols = st.columns([1, 1.25])
-        cols[0].image(machine_image_path(machine), caption="Weider 2980 X station map", width="stretch")
+        cols[0].image(machine_image_path(machine), caption="Weider 2980 X station map", use_container_width=True)
         cols[1].markdown(
             f"""
             <div class="exercise-card">
@@ -646,7 +646,7 @@ def render_exercises(workout: dict) -> None:
                     page_cols[index % 2].image(
                         app_asset_path(page_path),
                         caption=f"Manual page {index + 1}",
-                        width="stretch",
+                        use_container_width=True,
                     )
             st.divider()
 
@@ -654,7 +654,7 @@ def render_exercises(workout: dict) -> None:
         image_path = exercise_image_path(exercise)
         if image_path:
             cols = st.columns([0.85, 2.15])
-            cols[0].image(image_path, caption=exercise.get("station", exercise["attachment"]), width="stretch")
+            cols[0].image(image_path, caption=exercise.get("station", exercise["attachment"]), use_container_width=True)
             content = cols[1]
         else:
             content = st
@@ -701,7 +701,7 @@ def render_health_wellness() -> None:
             step=8.0,
             value=profile["water_goal_oz"],
         )
-        if st.form_submit_button("Save Profile", width="stretch"):
+        if st.form_submit_button("Save Profile", use_container_width=True):
             total_height = (height_feet * 12) + height_inches
             save_profile(total_height, age, water_goal, activity_level)
             st.success("Profile saved.")
@@ -724,7 +724,7 @@ def render_health_wellness() -> None:
             step=0.1,
             value=float(latest_weight["weight"]) if latest_weight else 0.0,
         )
-        if st.form_submit_button("Save Weight", width="stretch"):
+        if st.form_submit_button("Save Weight", use_container_width=True):
             save_body_weight(logged_date, weight)
             st.success("Weight saved.")
 
@@ -749,7 +749,7 @@ def render_roadmap(workout: dict) -> None:
         plan_frame = pd.DataFrame(plan).rename(
             columns={"day": "Day", "focus": "Focus", "details": "Plan", "status": "Status"}
         )
-        st.dataframe(plan_frame[["Day", "Focus", "Plan", "Status"]], width="stretch", hide_index=True)
+        st.dataframe(plan_frame[["Day", "Focus", "Plan", "Status"]], use_container_width=True, hide_index=True)
 
     st.subheader("Product Roadmap")
     for milestone in workout.get("roadmap", []):
