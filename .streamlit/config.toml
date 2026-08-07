@@ -1,0 +1,17 @@
+[global]
+developmentMode = false
+
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "0.0.0.0"
+headless = true
+port = 8090
+
+[theme]
+base = "dark"
+primaryColor = "#f2c94c"
+backgroundColor = "#0d0f0b"
+secondaryBackgroundColor = "#151810"
+textColor = "#f7f1dc"

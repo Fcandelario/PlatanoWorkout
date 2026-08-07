@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.deps/
+.env
+.streamlit/secrets.toml
+data/*.db
+data/*.db-shm
+data/*.db-wal
+assets/progress_photos/

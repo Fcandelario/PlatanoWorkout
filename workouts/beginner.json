@@ -1,0 +1,99 @@
+{
+  "id": "weider_beginner_a",
+  "name": "Weider Beginner A",
+  "description": "A balanced starter workout for the Weider 2980X with simple progression.",
+  "machine": {
+    "name": "Weider 2980 X Home Gym",
+    "model": "WESY19318",
+    "image_path": "assets/weider_2980x_stations.png",
+    "manual_pages": [
+      "assets/exercise_photos/manual_page_1.jpg",
+      "assets/exercise_photos/manual_page_2.jpg",
+      "assets/exercise_photos/manual_page_3.jpg",
+      "assets/exercise_photos/manual_page_4.jpg"
+    ],
+    "manual_url": "https://manualzz.com/doc/1259430/weider-2980-x-home-gym-user%CA%BCs-manual",
+    "media_note": "Station guide showing the high pulley, chest fly, chest press, preacher curl pad, and leg developer."
+  },
+  "rest_seconds": 75,
+  "exercises": [
+    {
+      "id": "lat_pulldown",
+      "name": "Lat Pulldown",
+      "category": "Back",
+      "sets": 3,
+      "target_reps": 10,
+      "start_weight": 55,
+      "attachment": "Lat bar, high pulley",
+      "station": "High Pulley Station",
+      "image_path": "assets/exercise_snips/manual_lat_pulldown.jpg",
+      "setup": "Sit tall, brace your torso, pull the bar to upper chest, and control the return.",
+      "cue": "Drive elbows down instead of curling with the hands."
+    },
+    {
+      "id": "seated_row",
+      "name": "Seated Row",
+      "category": "Back",
+      "sets": 3,
+      "target_reps": 12,
+      "start_weight": 45,
+      "attachment": "Low pulley row handle",
+      "station": "Low Pulley Station",
+      "image_path": "assets/exercise_snips/manual_standing_row.jpg",
+      "setup": "Keep ribs down, pull handle toward lower ribs, and pause briefly before returning.",
+      "cue": "Squeeze shoulder blades together without leaning back."
+    },
+    {
+      "id": "chest_press",
+      "name": "Chest Press",
+      "category": "Chest",
+      "sets": 3,
+      "target_reps": 10,
+      "start_weight": 50,
+      "attachment": "Press arms",
+      "station": "Press Arms",
+      "image_path": "assets/exercise_snips/chest_press.png",
+      "setup": "Set handles at mid-chest, press forward smoothly, and stop before elbows lock.",
+      "cue": "Keep shoulders down and wrists stacked."
+    },
+    {
+      "id": "leg_extension",
+      "name": "Leg Extension",
+      "category": "Legs",
+      "sets": 3,
+      "target_reps": 12,
+      "start_weight": 40,
+      "attachment": "Leg developer",
+      "station": "Leg Developer",
+      "image_path": "assets/exercise_snips/manual_leg_extension.jpg",
+      "setup": "Align knees with the pivot, extend under control, and lower slowly.",
+      "cue": "Move through the quads, not the hips."
+    },
+    {
+      "id": "triceps_pushdown",
+      "name": "Triceps Pushdown",
+      "category": "Arms",
+      "sets": 2,
+      "target_reps": 12,
+      "start_weight": 30,
+      "attachment": "Short bar, high pulley",
+      "station": "High Pulley Station",
+      "image_path": "assets/exercise_snips/high_pulley.png",
+      "setup": "Pin elbows to sides, press down until arms are straight, and return with control.",
+      "cue": "Only the forearms should move."
+    },
+    {
+      "id": "biceps_curl",
+      "name": "Cable Biceps Curl",
+      "category": "Arms",
+      "sets": 2,
+      "target_reps": 12,
+      "start_weight": 25,
+      "attachment": "Short bar, low pulley",
+      "station": "Low Pulley Station",
+      "image_path": "assets/exercise_snips/manual_biceps_curl.jpg",
+      "setup": "Stand tall, keep elbows close, curl to chest height, and lower slowly.",
+      "cue": "Avoid rocking the torso."
+    }
+  ]
+}
