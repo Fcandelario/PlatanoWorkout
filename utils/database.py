@@ -64,6 +64,14 @@ def ensure_db(workout: dict) -> None:
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS workout_overrides (
+                session_date TEXT NOT NULL,
+                workout_id TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (session_date, workout_id)
+            );
             """
         )
 
@@ -91,29 +99,33 @@ def ensure_db(workout: dict) -> None:
 
 
 def ensure_today_logs(workout: dict, session_date: date) -> None:
+    for exercise in workout["exercises"]:
+        ensure_exercise_logs(workout["id"], exercise, session_date)
+
+
+def ensure_exercise_logs(workout_id: str, exercise: dict, session_date: date) -> None:
     now = datetime.utcnow().isoformat(timespec="seconds")
     with connect() as connection:
-        for exercise in workout["exercises"]:
-            for set_number in range(1, int(exercise["sets"]) + 1):
-                connection.execute(
-                    """
-                    INSERT OR IGNORE INTO exercise_logs (
-                        session_date, workout_id, exercise_id, set_number, target_reps,
-                        reps, weight, completed, created_at, updated_at
-                    )
-                    VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, ?)
-                    """,
-                    (
-                        session_date.isoformat(),
-                        workout["id"],
-                        exercise["id"],
-                        set_number,
-                        exercise["target_reps"],
-                        exercise["start_weight"],
-                        now,
-                        now,
-                    ),
+        for set_number in range(1, int(exercise["sets"]) + 1):
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO exercise_logs (
+                    session_date, workout_id, exercise_id, set_number, target_reps,
+                    reps, weight, completed, created_at, updated_at
                 )
+                VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, ?)
+                """,
+                (
+                    session_date.isoformat(),
+                    workout_id,
+                    exercise["id"],
+                    set_number,
+                    exercise["target_reps"],
+                    exercise["start_weight"],
+                    now,
+                    now,
+                ),
+            )
 
 
 def rows(query: str, params: Iterable = ()) -> list[dict]:
@@ -156,6 +168,32 @@ def today_logs(workout_id: str, session_date: date) -> list[dict]:
         """,
         (workout_id, session_date.isoformat()),
     )
+
+
+def workout_override(workout_id: str, session_date: date) -> dict | None:
+    matches = rows(
+        """
+        SELECT session_date, workout_id, mode
+        FROM workout_overrides
+        WHERE workout_id = ? AND session_date = ?
+        """,
+        (workout_id, session_date.isoformat()),
+    )
+    return matches[0] if matches else None
+
+
+def save_workout_override(workout_id: str, session_date: date, mode: str = "manual") -> None:
+    with connect() as connection:
+        connection.execute(
+            """
+            INSERT INTO workout_overrides (session_date, workout_id, mode, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(session_date, workout_id) DO UPDATE SET
+                mode = excluded.mode,
+                updated_at = excluded.updated_at
+            """,
+            (session_date.isoformat(), workout_id, mode, datetime.utcnow().isoformat(timespec="seconds")),
+        )
 
 
 def exercise_history(exercise_id: str | None = None) -> list[dict]:

@@ -2,6 +2,92 @@
   "id": "weider_beginner_a",
   "name": "Weider Beginner A",
   "description": "A balanced starter workout for the Weider 2980X with simple progression.",
+  "weekly_plan": [
+    {
+      "day": "Monday",
+      "focus": "Weider Strength",
+      "details": "Complete the Weider Beginner A workout.",
+      "status": "Active"
+    },
+    {
+      "day": "Tuesday",
+      "focus": "Peloton Ride",
+      "details": "Do a 20-30 minute low-impact or beginner endurance ride.",
+      "status": "Planned"
+    },
+    {
+      "day": "Wednesday",
+      "focus": "Weider Strength",
+      "details": "Repeat the Weider workout and keep the same weights unless all sets felt easy.",
+      "status": "Active"
+    },
+    {
+      "day": "Thursday",
+      "focus": "Recovery",
+      "details": "Walk, stretch, or take a light mobility session.",
+      "status": "Planned"
+    },
+    {
+      "day": "Friday",
+      "focus": "Weider Strength",
+      "details": "Complete the Weider workout and note any exercises ready for a 5 lb increase.",
+      "status": "Active"
+    },
+    {
+      "day": "Saturday",
+      "focus": "Peloton Ride",
+      "details": "Do a 30-45 minute ride, keeping intensity conversational unless you feel fresh.",
+      "status": "Planned"
+    },
+    {
+      "day": "Sunday",
+      "focus": "Rest",
+      "details": "Full rest or an easy walk. Review water, body weight, and workout consistency.",
+      "status": "Planned"
+    }
+  ],
+  "roadmap": [
+    {
+      "version": "v0.1",
+      "title": "Local workout tracker",
+      "status": "In progress",
+      "items": [
+        "Track Weider sets, reps, and weight",
+        "Show exercise photos and machine station references",
+        "Track body weight, BMI, and daily water"
+      ]
+    },
+    {
+      "version": "v0.2",
+      "title": "Weekly plan",
+      "status": "Current",
+      "items": [
+        "Show which days are Weider, Peloton, recovery, and rest",
+        "Make Today's page choose the right plan for the current day",
+        "Add simple completion tracking for Peloton and recovery days"
+      ]
+    },
+    {
+      "version": "v0.3",
+      "title": "Progression coach",
+      "status": "Planned",
+      "items": [
+        "Suggest weight increases after repeated successful sessions",
+        "Track personal records",
+        "Flag missed sessions and recovery needs"
+      ]
+    },
+    {
+      "version": "v0.4",
+      "title": "Peloton history",
+      "status": "Planned",
+      "items": [
+        "Log Peloton ride duration, output, calories, instructor, and notes",
+        "Chart weekly cardio minutes and ride output",
+        "Explore import options after manual ride logging works"
+      ]
+    }
+  ],
   "machine": {
     "name": "Weider 2980 X Home Gym",
     "model": "WESY19318",

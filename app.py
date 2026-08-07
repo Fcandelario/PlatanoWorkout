@@ -1,28 +1,34 @@
 from __future__ import annotations
 
+import importlib
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from utils.database import (
-    body_weight_history,
-    ensure_db,
-    ensure_today_logs,
-    exercise_history,
-    get_profile,
-    latest_body_weight,
-    recent_sets,
-    save_profile,
-    save_body_weight,
-    save_water_log,
-    today_logs,
-    update_set,
-    water_history,
-    water_log,
-)
+import utils.database as database
 from utils.workout_engine import completion_ratio, exercise_map, load_workout, suggested_weight
+
+
+database = importlib.reload(database)
+body_weight_history = database.body_weight_history
+ensure_db = database.ensure_db
+ensure_exercise_logs = database.ensure_exercise_logs
+ensure_today_logs = database.ensure_today_logs
+exercise_history = database.exercise_history
+get_profile = database.get_profile
+latest_body_weight = database.latest_body_weight
+recent_sets = database.recent_sets
+save_body_weight = database.save_body_weight
+save_profile = database.save_profile
+save_water_log = database.save_water_log
+save_workout_override = database.save_workout_override
+today_logs = database.today_logs
+update_set = database.update_set
+water_history = database.water_history
+water_log = database.water_log
+workout_override = database.workout_override
 
 
 APP_ROOT = Path(__file__).resolve().parent
@@ -304,11 +310,29 @@ def bmi_category(bmi: float | None) -> str:
     return "Obesity range"
 
 
-def header(workout: dict, logs: list[dict]) -> None:
+def todays_plan(workout: dict, today: date) -> dict | None:
+    weekday = today.strftime("%A")
+    for item in workout.get("weekly_plan", []):
+        if item["day"] == weekday:
+            return item
+    return None
+
+
+def is_strength_day(plan: dict | None) -> bool:
+    return bool(plan and plan.get("focus") == "Weider Strength")
+
+
+def header(workout: dict, logs: list[dict], plan: dict | None = None) -> None:
     ratio = completion_ratio(logs)
     completed = sum(1 for row in logs if row["completed"])
     total = len(logs)
     machine = machine_media(workout)
+    today_value = f"{completed}/{total}" if total else (plan["focus"] if plan else "No plan")
+    today_detail = "sets complete" if total else "scheduled today"
+    progress_value = f"{int(ratio * 100)}%" if total else (plan["status"] if plan else "Not set")
+    progress_detail = "workout completion" if total else "training plan"
+    rest_value = f"{workout['rest_seconds']}s" if total else "No lifts"
+    rest_detail = "default between sets" if total else "strength day only"
     st.markdown(
         f"""
         <div class="hero">
@@ -317,14 +341,32 @@ def header(workout: dict, logs: list[dict]) -> None:
             <p>{workout["description"]}</p>
         </div>
         <div class="metric-strip">
-            <div class="metric-card"><span>Today</span><strong>{completed}/{total}</strong><small>sets complete</small></div>
-            <div class="metric-card"><span>Progress</span><strong>{int(ratio * 100)}%</strong><small>workout completion</small></div>
-            <div class="metric-card"><span>Rest</span><strong>{workout["rest_seconds"]}s</strong><small>default between sets</small></div>
+            <div class="metric-card"><span>Today</span><strong>{today_value}</strong><small>{today_detail}</small></div>
+            <div class="metric-card"><span>Status</span><strong>{progress_value}</strong><small>{progress_detail}</small></div>
+            <div class="metric-card"><span>Timer</span><strong>{rest_value}</strong><small>{rest_detail}</small></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.progress(ratio)
+    if total:
+        st.progress(ratio)
+
+
+def render_plan_card(plan: dict | None) -> None:
+    if not plan:
+        return
+
+    st.subheader("Today's Plan")
+    st.markdown(
+        f"""
+        <div class="exercise-card">
+            <div class="machine-tag">{plan["day"]} · {plan["status"]}</div>
+            <h3>{plan["focus"]}</h3>
+            <p>{plan["details"]}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_machine_reference(workout: dict) -> None:
@@ -346,9 +388,9 @@ def render_rest_timer(default_seconds: int) -> None:
         st.session_state.rest_until = None
 
     cols = st.columns([1, 1, 2])
-    if cols[0].button("Start", use_container_width=True):
+    if cols[0].button("Start", width="stretch"):
         st.session_state.rest_until = pd.Timestamp.utcnow() + pd.Timedelta(seconds=default_seconds)
-    if cols[1].button("Clear", use_container_width=True):
+    if cols[1].button("Clear", width="stretch"):
         st.session_state.rest_until = None
 
     if st.session_state.rest_until:
@@ -384,85 +426,124 @@ def render_daily_tracker(today: date) -> None:
             step=8.0,
             value=water_ounces,
         )
-        if st.form_submit_button("Save Water", use_container_width=True):
+        if st.form_submit_button("Save Water", width="stretch"):
             save_water_log(today, ounces)
             st.success("Water saved.")
 
 
+def render_workout_logs(workout: dict, logs: list[dict], today: date, title: str = "Today's Workout") -> None:
+    st.subheader(title)
+    logged_exercise_ids = {row["exercise_id"] for row in logs}
+    for exercise in workout["exercises"]:
+        if exercise["id"] not in logged_exercise_ids:
+            continue
+
+        exercise_logs = [row for row in logs if row["exercise_id"] == exercise["id"]]
+        prior = recent_sets(exercise["id"], today)
+        recommendation = suggested_weight(exercise, prior)
+
+        with st.container(border=False):
+            image_path = exercise_image_path(exercise)
+            if image_path:
+                summary_cols = st.columns([0.95, 2.05])
+                summary_cols[0].image(
+                    image_path,
+                    width="stretch",
+                )
+                content = summary_cols[1]
+            else:
+                content = st
+
+            content.markdown(
+                    f"""
+                    <div class="exercise-card">
+                        <div class="machine-tag">{exercise["category"]} · {exercise.get("station", exercise["attachment"])}</div>
+                        <h3>{exercise["name"]}</h3>
+                        <p><strong>Attachment:</strong> {exercise["attachment"]}</p>
+                        <p>{exercise["setup"]}</p>
+                        <p class="cue">{exercise["cue"]}</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            st.caption(f"Suggested today: {exercise['target_reps']} reps at {recommendation} lbs")
+            for log in exercise_logs:
+                cols = st.columns([0.9, 1, 1, 1])
+                cols[0].markdown(f"Set {log['set_number']}")
+                reps = cols[1].number_input(
+                    "Reps",
+                    min_value=0,
+                    max_value=50,
+                    value=int(log["reps"] or exercise["target_reps"]),
+                    key=f"reps_{log['id']}",
+                    label_visibility="visible",
+                )
+                weight = cols[2].number_input(
+                    "Weight (lbs)",
+                    min_value=0,
+                    max_value=400,
+                    step=5,
+                    value=int(log["weight"] or recommendation),
+                    key=f"weight_{log['id']}",
+                    label_visibility="visible",
+                )
+                completed = cols[3].checkbox(
+                    "Done",
+                    value=bool(log["completed"]),
+                    key=f"done_{log['id']}",
+                )
+                update_set(log["id"], reps, weight, completed)
+            st.divider()
+
+
 def render_today(workout: dict) -> None:
     today = date.today()
-    ensure_today_logs(workout, today)
-    logs = today_logs(workout["id"], today)
-    exercises = exercise_map(workout)
+    plan = todays_plan(workout, today)
+    override = workout_override(workout["id"], today)
+    if is_strength_day(plan):
+        ensure_today_logs(workout, today)
+    logs = today_logs(workout["id"], today) if is_strength_day(plan) or override else []
 
-    header(workout, logs)
+    header(workout, logs, plan)
     left, right = st.columns([2.2, 1])
 
     with left:
-        st.subheader("Today's Workout")
-        for exercise in workout["exercises"]:
-            exercise_logs = [row for row in logs if row["exercise_id"] == exercise["id"]]
-            prior = recent_sets(exercise["id"], today)
-            recommendation = suggested_weight(exercise, prior)
+        if not is_strength_day(plan) and not logs:
+            render_plan_card(plan)
+            if plan and plan["focus"] == "Peloton Ride":
+                st.info("Peloton ride logging is on the roadmap. For now, use this as the scheduled ride target.")
+            else:
+                st.info("No Weider strength workout is scheduled today.")
 
-            with st.container(border=False):
-                image_path = exercise_image_path(exercise)
-                if image_path:
-                    summary_cols = st.columns([0.95, 2.05])
-                    summary_cols[0].image(
-                        image_path,
-                        caption=exercise.get("station", exercise["attachment"]),
-                        width="stretch",
-                    )
-                    content = summary_cols[1]
-                else:
-                    content = st
-
-                content.markdown(
-                        f"""
-                        <div class="exercise-card">
-                            <div class="machine-tag">{exercise["category"]} · {exercise["attachment"]}</div>
-                            <h3>{exercise["name"]}</h3>
-                            <p>{exercise["setup"]}</p>
-                            <p class="cue">{exercise["cue"]}</p>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-
-                st.caption(f"Suggested today: {exercise['target_reps']} reps at {recommendation} lbs")
-                for log in exercise_logs:
-                    cols = st.columns([0.9, 1, 1, 1])
-                    cols[0].markdown(f"Set {log['set_number']}")
-                    reps = cols[1].number_input(
-                        "Reps",
-                        min_value=0,
-                        max_value=50,
-                        value=int(log["reps"] or exercise["target_reps"]),
-                        key=f"reps_{log['id']}",
-                        label_visibility="visible",
-                    )
-                    weight = cols[2].number_input(
-                        "Weight (lbs)",
-                        min_value=0,
-                        max_value=400,
-                        step=5,
-                        value=int(log["weight"] or recommendation),
-                        key=f"weight_{log['id']}",
-                        label_visibility="visible",
-                    )
-                    completed = cols[3].checkbox(
-                        "Done",
-                        value=bool(log["completed"]),
-                        key=f"done_{log['id']}",
-                    )
-                    update_set(log["id"], reps, weight, completed)
-                st.divider()
+            st.subheader("Make Up Strength Work")
+            st.write("Use this if you skipped a Weider day or want to add one exercise today.")
+            make_up_options = {exercise["name"]: exercise for exercise in workout["exercises"]}
+            selected_names = st.multiselect("Add single exercises", list(make_up_options.keys()))
+            cols = st.columns(2)
+            if cols[0].button("Add Selected", width="stretch", disabled=not selected_names):
+                save_workout_override(workout["id"], today)
+                for name in selected_names:
+                    ensure_exercise_logs(workout["id"], make_up_options[name], today)
+                st.rerun()
+            if cols[1].button("Start Full Weider Workout", width="stretch"):
+                save_workout_override(workout["id"], today)
+                ensure_today_logs(workout, today)
+                st.rerun()
+        else:
+            title = "Today's Workout" if is_strength_day(plan) else "Makeup Workout"
+            if not is_strength_day(plan):
+                render_plan_card(plan)
+                st.info("These exercises were manually added for today.")
+            render_workout_logs(workout, logs, today, title)
 
     with right:
-        render_machine_reference(workout)
+        if is_strength_day(plan) or logs:
+            render_plan_card(plan)
+            render_machine_reference(workout)
         render_daily_tracker(today)
-        render_rest_timer(workout["rest_seconds"])
+        if is_strength_day(plan):
+            render_rest_timer(workout["rest_seconds"])
 
 
 def render_history(workout: dict) -> None:
@@ -495,7 +576,7 @@ def render_history(workout: dict) -> None:
     )
     st.dataframe(
         frame[["Date", "Exercise", "Set", "Reps", "Weight", "Done"]],
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -620,7 +701,7 @@ def render_health_wellness() -> None:
             step=8.0,
             value=profile["water_goal_oz"],
         )
-        if st.form_submit_button("Save Profile", use_container_width=True):
+        if st.form_submit_button("Save Profile", width="stretch"):
             total_height = (height_feet * 12) + height_inches
             save_profile(total_height, age, water_goal, activity_level)
             st.success("Profile saved.")
@@ -643,7 +724,7 @@ def render_health_wellness() -> None:
             step=0.1,
             value=float(latest_weight["weight"]) if latest_weight else 0.0,
         )
-        if st.form_submit_button("Save Weight", use_container_width=True):
+        if st.form_submit_button("Save Weight", width="stretch"):
             save_body_weight(logged_date, weight)
             st.success("Weight saved.")
 
@@ -651,6 +732,30 @@ def render_health_wellness() -> None:
     if weights:
         weight_frame = pd.DataFrame(weights).rename(columns={"logged_date": "Date", "weight": "Weight (lbs)"})
         st.line_chart(weight_frame, x="Date", y="Weight (lbs)")
+
+
+def render_roadmap(workout: dict) -> None:
+    st.title("Roadmap")
+    st.markdown(
+        """
+        Peloton is part of the weekly plan first: the app tells you which days to ride and what kind of ride to do.
+        Ride history/import is a later milestone after the basic schedule and manual tracking are solid.
+        """
+    )
+
+    st.subheader("Weekly Training Plan")
+    plan = workout.get("weekly_plan", [])
+    if plan:
+        plan_frame = pd.DataFrame(plan).rename(
+            columns={"day": "Day", "focus": "Focus", "details": "Plan", "status": "Status"}
+        )
+        st.dataframe(plan_frame[["Day", "Focus", "Plan", "Status"]], width="stretch", hide_index=True)
+
+    st.subheader("Product Roadmap")
+    for milestone in workout.get("roadmap", []):
+        with st.expander(f"{milestone['version']} · {milestone['title']} · {milestone['status']}", expanded=milestone["status"] in ["Current", "In progress"]):
+            for item in milestone["items"]:
+                st.write(f"- {item}")
 
 
 def render_settings() -> None:
@@ -674,10 +779,15 @@ def main() -> None:
     ensure_db(workout)
 
     st.sidebar.title("PlatanoWorkout")
-    page = st.sidebar.radio("View", ["Today", "Health & Wellness", "History", "Progress", "Exercises", "Settings"])
+    page = st.sidebar.radio(
+        "View",
+        ["Today", "Roadmap", "Health & Wellness", "History", "Progress", "Exercises", "Settings"],
+    )
 
     if page == "Today":
         render_today(workout)
+    elif page == "Roadmap":
+        render_roadmap(workout)
     elif page == "Health & Wellness":
         render_health_wellness()
     elif page == "History":

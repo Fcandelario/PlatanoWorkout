@@ -10,6 +10,9 @@ PlatanoWorkout is a local-first workout tracker for a Weider 2980X setup and Pel
 - Simple progressive overload suggestions
 - Exercise library with setup notes
 - Body-weight tracking
+- BMI and water tracking
+- Weekly Weider/Peloton training plan
+- In-app roadmap page
 - Progress charts
 
 ## Run locally
@@ -21,7 +24,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Then open the displayed URL from the computer, or open `http://YOUR-COMPUTER-IP:8090` from an iPad on the same Wi-Fi.
+Then open the displayed URL from the computer, or open `http://YOUR-COMPUTER-IP:8501` from an iPad on the same Wi-Fi.
 
 ## Deploy on Streamlit Community Cloud
 
@@ -34,7 +37,7 @@ The local SQLite database at `data/progress.db` is ignored by Git and is not upl
 
 ## Roadmap
 
-- v0.2: custom workout builder and machine attachment images
+- v0.2: weekly plan completion tracking and custom workout builder
 - v0.3: PR detection, progression rules, and deload suggestions
-- v0.4: Peloton ride import
+- v0.4: Peloton ride logging and import exploration
 - v0.5: nutrition, grocery list, and coaching prompts
