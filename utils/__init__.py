@@ -1,1 +1,1 @@
-"""Utilities for PlatanoWorkout."""
+"""Utilities for Platano Workout Power."""

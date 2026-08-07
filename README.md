@@ -1,6 +1,6 @@
-# PlatanoWorkout
+# Platano Workout Power
 
-PlatanoWorkout is a local-first workout tracker for a Weider 2980X setup and Peloton routines. It runs as a Streamlit app on a computer at home and can be opened from an iPad on the same Wi-Fi.
+Platano Workout Power is a local-first workout tracker for a Weider 2980X setup and Peloton routines. It runs as a Streamlit app on a computer at home and can be opened from an iPad on the same Wi-Fi.
 
 ## Current v0.1 scope
 

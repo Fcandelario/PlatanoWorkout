@@ -34,7 +34,7 @@ workout_override = database.workout_override
 APP_ROOT = Path(__file__).resolve().parent
 PLANTAIN_ICON = APP_ROOT / "assets" / "plantain.svg"
 
-st.set_page_config(page_title="PlatanoWorkout", page_icon=str(PLANTAIN_ICON), layout="wide")
+st.set_page_config(page_title="Platano Workout Power", page_icon=str(PLANTAIN_ICON), layout="wide")
 
 
 def inject_styles() -> None:
@@ -337,7 +337,7 @@ def header(workout: dict, logs: list[dict], plan: dict | None = None) -> None:
         f"""
         <div class="hero">
             <div class="machine-tag">{machine.get("name", "Weider 2980X")} + Peloton</div>
-            <h1>PlatanoWorkout</h1>
+            <h1>Platano Workout Power</h1>
             <p>{workout["description"]}</p>
         </div>
         <div class="metric-strip">
@@ -778,7 +778,7 @@ def main() -> None:
     workout = load_workout()
     ensure_db(workout)
 
-    st.sidebar.title("PlatanoWorkout")
+    st.sidebar.title("Platano Workout Power")
     page = st.sidebar.radio(
         "View",
         ["Today", "Roadmap", "Health & Wellness", "History", "Progress", "Exercises", "Settings"],
